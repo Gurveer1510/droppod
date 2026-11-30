@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DropPod</title>
+    <script type="module" src="./app.js"></script>
+    <link rel="stylesheet" href="./style.css">
+</head>
+    <h3>DropPod</h3>
+    <div>
+        <p id="status">Not connected</p>
+    </div>
+
+    <div>
+        <input type="file" id="fileInput" />
+        <button type="button" id="uploadButton">Upload</button>
+    </div>
+
+    <input type="text" id="msgBox">
+    <button id="sendMsg"> Send Message </button>
+    <div>
+        <b>
+            Message from server:
+        </b>
+        <p id="socketMsg"></p>
+    </div>
+</body>
+</html>
