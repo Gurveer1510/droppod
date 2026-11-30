@@ -1,6 +1,7 @@
 package router
 
 import (
+	"context"
 	"net/http"
 
 	"github.com/Gurveer1510/droppod/internal/handler"
@@ -9,7 +10,7 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
-func NewRouter() http.Handler {
+func NewRouter(appCtx context.Context) http.Handler {
 	r := chi.NewRouter()
 
 	r.Get("/", func(w http.ResponseWriter, r *http.Request) {
@@ -23,7 +24,7 @@ func NewRouter() http.Handler {
 	})
 	r.Get("/healthz", handler.HealthCheck)
 
-	r.Get("/ws", signaling.HandleWebSocket)
+	r.Get("/ws", signaling.NewHandler(appCtx))
 
 	r.NotFound(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")

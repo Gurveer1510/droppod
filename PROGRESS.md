@@ -1,6 +1,6 @@
 # droppod progress tracker
 
-Last review update: 30 November 2026. Application status: **Days 1–3 complete; Day 4A application-owned cancellation assigned.**
+Last review update: 1 December 2026. Application status: **Days 1–3 and Day 4A complete. Day 4B tracked shutdown is next.**
 
 ## How to use this tracker
 
@@ -41,6 +41,9 @@ Table checkboxes are status markers; the daily lists below use Markdown task lis
 - [x] Day 2 — Served page, button and stylesheet verified; concept questions skipped at user request.
 - [x] Day 3 — Bounded WebSocket text replies, browser status handling and rejection tests accepted.
 - [ ] Day 4 — Cancellation/queues/shutdown; show cleanup.
+- [x] Day 4A — Application cancellation and connection isolation implemented and tested.
+- [ ] Day 4B — Tracked shutdown and process signals.
+- [ ] Day 4C — Bounded queues and reader/writer ownership.
 - [ ] Day 5 — Secure codes/store/expiry exercises.
 - [ ] Day 6 — Atomic two-peer create/join and tests.
 - [ ] Day 7 — Host confirmation, consumed codes, limits, cleanup.
@@ -199,6 +202,12 @@ Table checkboxes are status markers; the daily lists below use Markdown task lis
 
 | 30 November 2026 / Day 3 complete | Verified obsolete Upload status listener removed | No additional quiz | Previous full suite/vet/format checks passed; focused source check confirms final UI fix | Review | Day 4 connection ownership and cleanup |
 
+| 30 November 2026 / Day 4A review | NewHandler/appCtx wired through main, router and existing tests; read limit moved outside loop | Not assessed | Full suite/vet/format pass; temporary router probes verify root cancellation, sibling isolation and separate-root survival | Level 2 review | Derive write context from connection ctx; add permanent cancellation/isolation tests |
+
+| 1 December 2026 / Day 4A second review | Write context now correctly derives from connection ctx; permanent stop/isolation tests added | Cancellation scope discussed in chat | Full tests/vet pass; ws_test.go formatting pending; error paths can log/return or skip assertions without failing tests | Level 3 targeted test correction | Use Fatalf for Write/Read errors and explicitly assert text type in both new tests |
+
+| 1 December 2026 / Day 4A accepted | Parent context hierarchy and explicit test type/read assertions verified | Cancellation scope discussed | Full uncached suite and vet pass; formatting clean | Review | Day 4B; optional explicit write-error assertion remains in isolation test |
+
 ## Decisions and measurements
 
 | Date | Decision/observation | Evidence | Follow-up |
@@ -209,8 +218,6 @@ Table checkboxes are status markers; the daily lists below use Markdown task lis
 
 ## Current challenge
 
-Day 4 is split into focused sessions instead of rushing lifecycle, shutdown tracking and bounded queues together: 4A shared application cancellation; 4B tracked connection shutdown and process signal handling; 4C bounded reader/writer queue ownership. Reserve extra 60–90 minute sessions as needed; Phase 2 remains incomplete until all required lifecycle behavior passes.
+Day 4A accepted: application cancellation test validates both connections before cancelling and confirms closure with independent live client context; isolation test closes one client and explicitly validates the other still replies. Correct context parent hierarchy. Full uncached suite, vet and formatting pass. Phase 2/Day 4 remain in progress for 4B and 4C.
 
-First implement 4A only. Add `signaling.NewHandler(appCtx context.Context) http.HandlerFunc`; construct each two-minute connection context from appCtx rather than Background. Move SetReadLimit before the read loop. Pass appCtx through `router.NewRouter(appCtx)` and migrate tests to use `t.Context()` or an explicit cancellable root. main owns a cancellable app context (signal integration comes in 4B). Preserve existing prefixed replies/rejection behavior.
-
-Acceptance test: start httptest server with explicit root context, connect two clients and confirm replies, cancel root while both connections are idle, verify both client reads return errors within a short independent client deadline. Do not cancel the client test context to simulate server cancellation; it would produce a false positive. A separate fresh-root server should remain usable. Existing HTTP/WS tests and vet must still pass. Root cancellation does not yet prove the server waits for all handlers; that is 4B. No Day 4 application code generated.
+Optional diagnostic cleanup: explicitly check ws2.Write error in TestOneClientStopped; remove redundant returns after Fatalf and duplicate rejection assertion. These do not block 4A acceptance because the isolated-client successful Read/type/body assertions now enforce the observable behavior. No application source changed in acceptance review. Next session: 4B, tracked connection shutdown and process signals.

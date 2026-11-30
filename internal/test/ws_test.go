@@ -13,15 +13,17 @@ import (
 )
 
 func TestPositiveWs(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(signaling.HandleWebSocket))
+	appCtx, appCancel := context.WithCancel(t.Context())
+	defer appCancel()
+	server := httptest.NewServer(http.HandlerFunc(signaling.NewHandler(appCtx)))
 	defer server.Close()
 
-	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
-	defer cancel()
+	clientCtx, clientCancel := context.WithTimeout(t.Context(), 3*time.Second)
+	defer clientCancel()
 
 	wsUrl := "ws" + strings.TrimPrefix(server.URL, "http")
 
-	ws, _, err := websocket.Dial(ctx, wsUrl, nil)
+	ws, _, err := websocket.Dial(clientCtx, wsUrl, nil)
 	if err != nil {
 		t.Fatalf("could not open a ws connection on %s: %v\n", wsUrl, err)
 	}
@@ -38,12 +40,12 @@ func TestPositiveWs(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
-			err := ws.Write(ctx, websocket.MessageText, []byte(tc.payload))
+			err := ws.Write(clientCtx, websocket.MessageText, []byte(tc.payload))
 			if err != nil {
 				t.Fatalf("write: %v\n", err)
 			}
 
-			messageType, payload, err := ws.Read(ctx)
+			messageType, payload, err := ws.Read(clientCtx)
 			if err != nil {
 				t.Fatalf("read: %v\n", err)
 			}
@@ -60,7 +62,7 @@ func TestPositiveWs(t *testing.T) {
 }
 
 func TestRejectionWs(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(signaling.HandleWebSocket))
+	server := httptest.NewServer(http.HandlerFunc(signaling.NewHandler(t.Context())))
 	defer server.Close()
 
 	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
@@ -101,4 +103,109 @@ func TestRejectionWs(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestStopApplication(t *testing.T) {
+	appCtx, appCancel := context.WithCancel(t.Context())
+	defer appCancel()
+	server := httptest.NewServer(http.HandlerFunc(signaling.NewHandler(appCtx)))
+	defer server.Close()
+
+	clientCtx, clientCancel := context.WithTimeout(t.Context(), 3*time.Second)
+	defer clientCancel()
+
+	wsUrl := "ws" + strings.TrimPrefix(server.URL, "http")
+
+	ws1, _, err := websocket.Dial(clientCtx, wsUrl, nil)
+	if err != nil {
+		t.Fatalf("could not open a ws connection on %s: %v\n", wsUrl, err)
+	}
+	defer ws1.CloseNow()
+
+	ws2, _, err := websocket.Dial(clientCtx, wsUrl, nil)
+	if err != nil {
+		t.Fatalf("could not open a ws connection on %s: %v\n", wsUrl, err)
+	}
+	defer ws2.CloseNow()
+
+	for _, conn := range []*websocket.Conn{ws1, ws2} {
+		err := conn.Write(clientCtx, websocket.MessageText, []byte("Hello"))
+		if err != nil {
+			t.Fatalf("write: %v", err)
+			return
+		}
+		msgType, data, err := conn.Read(clientCtx)
+		if err != nil {
+			t.Fatalf("read: %v", err)
+			return
+		}
+
+		if msgType != websocket.MessageText {
+			t.Fatalf("message type = %v, want text", msgType)
+
+		}
+
+		if string(data) != "Client sent: Hello" {
+			t.Errorf("wanted: %v, got: %v", "Client send: Hello", string(data))
+		}
+
+	}
+	appCancel()
+
+	for _, ws := range []*websocket.Conn{ws1, ws2} {
+		_, _, err := ws.Read(clientCtx)
+		if err == nil {
+			t.Fatal("expected connection to close after application cancellation")
+		}
+
+		if clientCtx.Err() != nil {
+			t.Fatalf("client deadline expired before closure was confirmed: %v",
+				clientCtx.Err())
+		}
+	}
+}
+
+func TestOneClientStopped(t *testing.T) {
+	appCtx, appCancel := context.WithCancel(t.Context())
+	defer appCancel()
+
+	server := httptest.NewServer(signaling.NewHandler(appCtx))
+	defer server.Close()
+
+	clientCtx, clientCancel := context.WithTimeout(t.Context(), time.Second*3)
+	defer clientCancel()
+
+	wsUrl := "ws" + strings.TrimPrefix(server.URL, "http")
+
+	ws1, _, err := websocket.Dial(clientCtx, wsUrl, nil)
+	if err != nil {
+		t.Fatalf("could not open a ws connection on %s: %v\n", wsUrl, err)
+	}
+	defer ws1.CloseNow()
+	ws2, _, err := websocket.Dial(clientCtx, wsUrl, nil)
+	if err != nil {
+		t.Fatalf("could not open a ws connection on %s: %v\n", wsUrl, err)
+	}
+	defer ws2.CloseNow()
+
+	ws1.CloseNow()
+
+	if err := ws2.Write(clientCtx, websocket.MessageText, []byte("still here")); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+
+	msgType, data, err := ws2.Read(clientCtx)
+	if err != nil {
+		t.Fatalf("read: %v", err)
+		return
+	}
+
+	if msgType != websocket.MessageText {
+		t.Fatalf("message type = %v, want text", msgType)
+
+	}
+	if string(data) != "Client sent: still here" {
+		t.Errorf("wanted: Client sent: still here, got: %v", string(data))
+	}
+
 }

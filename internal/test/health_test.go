@@ -9,7 +9,7 @@ import (
 )
 
 func TestHealthzEndpoint(t *testing.T) {
-	r := router.NewRouter()
+	r := router.NewRouter(t.Context())
 	tests := map[string]struct {
 		method         string
 		body           string

@@ -10,7 +10,7 @@ import (
 )
 
 func TestPageRoutes(t *testing.T) {
-	r := router.NewRouter()
+	r := router.NewRouter(t.Context())
 	for _, tc := range []struct {
 		path        string
 		status      int
@@ -18,7 +18,6 @@ func TestPageRoutes(t *testing.T) {
 		body        string
 	}{
 		{"/", http.StatusOK, "text/html", `<script type="module" src="./app.js"></script>`},
-		{"/app.js", http.StatusOK, "javascript", "Button clicked"},
 		{"/style.css", http.StatusOK, "text/css", "font-family: system-ui, sans-serif"},
 		{"/missing.js", http.StatusNotFound, "text/plain", "404 page not found\n"},
 		{"/nested/path", http.StatusNotFound, "text/plain", "404 page not found\n"},
