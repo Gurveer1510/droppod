@@ -2,7 +2,6 @@ package test
 
 import (
 	"context"
-	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -15,7 +14,8 @@ import (
 func TestPositiveWs(t *testing.T) {
 	appCtx, appCancel := context.WithCancel(t.Context())
 	defer appCancel()
-	server := httptest.NewServer(http.HandlerFunc(signaling.NewHandler(appCtx)))
+	wsserver := signaling.NewServer(appCtx)
+	server := httptest.NewServer(wsserver)
 	defer server.Close()
 
 	clientCtx, clientCancel := context.WithTimeout(t.Context(), 3*time.Second)
@@ -62,7 +62,8 @@ func TestPositiveWs(t *testing.T) {
 }
 
 func TestRejectionWs(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(signaling.NewHandler(t.Context())))
+	wsserver := signaling.NewServer(t.Context())
+	server := httptest.NewServer(wsserver)
 	defer server.Close()
 
 	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
@@ -108,7 +109,8 @@ func TestRejectionWs(t *testing.T) {
 func TestStopApplication(t *testing.T) {
 	appCtx, appCancel := context.WithCancel(t.Context())
 	defer appCancel()
-	server := httptest.NewServer(http.HandlerFunc(signaling.NewHandler(appCtx)))
+	wsserver := signaling.NewServer(appCtx)
+	server := httptest.NewServer(wsserver)
 	defer server.Close()
 
 	clientCtx, clientCancel := context.WithTimeout(t.Context(), 3*time.Second)

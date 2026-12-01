@@ -6,10 +6,11 @@ import (
 	"testing"
 
 	"github.com/Gurveer1510/droppod/internal/router"
+	"github.com/Gurveer1510/droppod/internal/signaling"
 )
 
 func TestHealthzEndpoint(t *testing.T) {
-	r := router.NewRouter(t.Context())
+	r := router.NewRouter(signaling.NewServer(t.Context()))
 	tests := map[string]struct {
 		method         string
 		body           string

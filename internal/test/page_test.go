@@ -7,10 +7,11 @@ import (
 	"testing"
 
 	"github.com/Gurveer1510/droppod/internal/router"
+	"github.com/Gurveer1510/droppod/internal/signaling"
 )
 
 func TestPageRoutes(t *testing.T) {
-	r := router.NewRouter(t.Context())
+	r := router.NewRouter(signaling.NewServer(t.Context()))
 	for _, tc := range []struct {
 		path        string
 		status      int

@@ -1,6 +1,6 @@
 # droppod progress tracker
 
-Last review update: 1 December 2026. Application status: **Days 1–3 and Day 4A complete. Day 4B tracked shutdown is next.**
+Last review update: 2 December 2026. Application status: **Days 1–3 and 4A complete; Day 4B code accepted, final two-tab Ctrl+C check pending.**
 
 ## How to use this tracker
 
@@ -208,6 +208,22 @@ Table checkboxes are status markers; the daily lists below use Markdown task lis
 
 | 1 December 2026 / Day 4A accepted | Parent context hierarchy and explicit test type/read assertions verified | Cancellation scope discussed | Full uncached suite and vet pass; formatting clean | Review | Day 4B; optional explicit write-error assertion remains in isolation test |
 
+| 1 December 2026 / Day 4B first review | Server struct and constructor added | Ownership explanation provided | Existing suite/vet pass but still use old handler; new ServeHTTP rejects when running and waits on its own unfinished count | Level 3 focused correction | Correct admission guard, defer Done and delegate existing handler; remove Wait/done send from request path; test new Server |
+
+| 1 December 2026 / Day 4B tracking accepted | Correct admission gate, Add/Done placement and handler delegation; most WS tests migrated | Per-connection ServeHTTP flow discussed | Full uncached suite/vet pass; formatting clean | Review | Implement Shutdown next; main/router wiring and isolation-test migration still pending |
+
+| 1 December 2026 / Day 4B Shutdown reviewed | Correct mutex admission gate, single waiter, cancellation and deadline select | Two-client shutdown example explained | Full suite/vet/format pass; temporary tests pass active/empty/repeated shutdown, 503 after stop, deadline before cleanup and later completion | Review | Add permanent Shutdown tests; main/router and last isolation test still bypass new Server |
+
+| 1 December 2026 / Permanent shutdown-test review | Tests added in ws_graceful_sd_test.go | Not assessed | Full suite/vet/format pass, but two-client function named WsGracefulShutdown is not discovered; sends helo while expecting hello | Review | Rename function with Test prefix and align input/expected reply, then rerun |
+
+| 1 December 2026 / Day 4B checkpoint 1 accepted | Permanent active/empty/repeated shutdown and post-stop 503 tests run | Shutdown ownership discussed | Verified all three named tests execute and pass | Review | Inject one signaling.Server into router/main, then wire Ctrl+C and HTTP shutdown |
+
+| 1 December 2026 / Day 4B application wiring accepted | main constructs one signaling.Server and router uses injected handler; HTTP tests migrated | Ownership flow discussed | Full uncached suite/vet pass; formatting clean | Review | Remaining original 4B scope: process signal, HTTP shutdown, explicit WS shutdown and wait |
+
+| 2 December 2026 / Day 4B process-wiring review | Signal context, background HTTP serving, fresh shutdown budgets and both shutdown calls added | Not assessed | Full tests/vet pass; main formatting pending; runtime signal path not manually verified | Review | Replace goroutine Fatalf with serving-result channel/common cleanup; correct forced-shutdown log wording; built-executable Ctrl+C check |
+
+| 2 December 2026 / Day 4B process code accepted | Buffered serving-result channel, errors.Is handling and accurate shutdown logs verified | Shutdown sequence discussed | Full uncached suite/vet pass; formatting clean | Review | Confirm two-tab Ctrl+C behavior with built executable |
+
 ## Decisions and measurements
 
 | Date | Decision/observation | Evidence | Follow-up |
@@ -218,6 +234,6 @@ Table checkboxes are status markers; the daily lists below use Markdown task lis
 
 ## Current challenge
 
-Day 4A accepted: application cancellation test validates both connections before cancelling and confirms closure with independent live client context; isolation test closes one client and explicitly validates the other still replies. Correct context parent hierarchy. Full uncached suite, vet and formatting pass. Phase 2/Day 4 remain in progress for 4B and 4C.
+Day 4B code accepted: main uses one signaling.Server routed into HTTP, observes signals or serving errors, avoids Fatalf, handles ErrServerClosed, and invokes bounded HTTP plus WS shutdown with accurate logging. All permanent tests pass uncached, vet passes and formatting is clean. Application code unchanged during this review.
 
-Optional diagnostic cleanup: explicitly check ws2.Write error in TestOneClientStopped; remove redundant returns after Fatalf and duplicate rejection assertion. These do not block 4A acceptance because the isolated-client successful Read/type/body assertions now enforce the observable behavior. No application source changed in acceptance review. Next session: 4B, tracked connection shutdown and process signals.
+Final manual verification still pending: run built Windows executable, open two browser tabs and exchange messages, press Ctrl+C once, confirm both tabs disconnect and the process returns to prompt without panic/hanging. Allow up to approximately ten seconds due to sequential five-second budgets. Do not claim this process-level check was run by the assistant. After user confirms it, mark full 4B complete and proceed to 4C bounded queues. Expected context-cancelled read logs may still be classified ERROR by current handler; this does not itself indicate failed shutdown.
