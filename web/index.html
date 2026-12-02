@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#080e19" />
+    <meta name="theme-color" content="#111111" />
     <title>Drift · Nearby sharing</title>
     <meta name="description" content="Find another device, tap to connect, and share files directly." />
     <link rel="stylesheet" href="/style.css" />
@@ -15,14 +15,12 @@
       <symbol id="icon-computer" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="13" rx="2"/><path d="M8 21h8M12 16v5"/></symbol>
       <symbol id="icon-phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4"/></symbol>
       <symbol id="icon-tablet" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="3"/><path d="M11 18h2"/></symbol>
-      <symbol id="icon-drift" viewBox="0 0 64 64"><ellipse cx="32" cy="32" rx="25" ry="13" transform="rotate(-35 32 32)"/><circle cx="32" cy="32" r="5" fill="currentColor" stroke="none"/><circle cx="52" cy="17" r="4" fill="currentColor" stroke="none"/></symbol>
       <symbol id="icon-link" viewBox="0 0 24 24"><path d="m10 13 4-4M8 16l-1 1a4.2 4.2 0 0 1-6-6l5-5a4.2 4.2 0 0 1 6 0m0 2 1-1a4.2 4.2 0 0 1 6 6l-5 5a4.2 4.2 0 0 1-6 0" transform="translate(2 0)"/></symbol>
       <symbol id="icon-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/></symbol>
       <symbol id="icon-edit" viewBox="0 0 24 24"><path d="m15 4 5 5M4 20l5-1L20 8a2 2 0 0 0-4-4L5 15Z"/></symbol>
     </defs></svg>
     <header class="site-header">
-      <a class="brand" href="/" aria-label="Drift home"><svg aria-hidden="true"><use href="#icon-drift"/></svg><span>drift</span></a>
-      <span class="header-caption">FILES, IN GOOD COMPANY.</span>
+      <a class="brand" href="/" aria-label="Drift home">Drift</a>
     </header>
     <main>
       <section class="app" aria-label="Drift sharing">
@@ -33,14 +31,14 @@
             <div class="radar-grid" aria-hidden="true"></div>
             <div class="radar-sweep" aria-hidden="true"></div>
             <div class="radar-center">
-              <span class="self-icon"><svg aria-hidden="true"><use href="#icon-drift"/></svg><svg class="kind-badge" aria-hidden="true"><use id="self-use" href="#icon-computer"/></svg></span>
+              <span class="self-icon"><svg aria-hidden="true"><use id="self-use" href="#icon-computer"/></svg></span>
               <span class="sr-only">This device</span>
             </div>
             <div id="devices"></div>
           </div>
           <div class="scan-copy">
-            <p class="eyebrow">A SPACE BETWEEN DEVICES</p><h1 id="nearby-title">Your devices, within reach.</h1>
-            <p id="discovery-hint" role="status">Open Drift on another device, then tap it here to share.</p>
+            <h1 id="nearby-title">Share with a nearby device</h1>
+            <p id="discovery-hint" role="status">Open this same URL on both devices.</p>
             <button id="radar-motion" class="text-button radar-motion" type="button" aria-pressed="false" hidden>Start sweep</button>
           </div>
           <details id="additional-devices" class="additional-devices" hidden><summary id="more-title">More devices</summary><div id="more-devices" class="more-devices" hidden></div></details>
@@ -50,7 +48,7 @@
           </div>
           <details id="manual" class="manual">
             <summary aria-label="Connect with a code instead" title="Connect with a code"><svg aria-hidden="true"><use href="#icon-link"/></svg><span class="utility-label">Connect with a code</span></summary>
-            <div class="popover-content"><p class="eyebrow">ANOTHER WAY TO CONNECT</p><h2>A code brings you together.</h2><p class="muted">Use a room code or invite link when your device doesn't appear.</p>
+            <div class="popover-content"><h2>Connect with a code</h2><p class="muted">Use a room code or invite link when your device doesn't appear.</p>
               <div class="manual-options"><button id="create" class="secondary" disabled>Create a room</button><div class="or-divider">or join a room</div><form id="join-form"><label class="sr-only" for="code-input">Room code</label><input id="code-input" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" placeholder="6-digit code" required/><button id="join" class="primary" disabled>Join</button></form></div>
             </div>
           </details>
@@ -169,7 +167,7 @@
         <p id="file-limits" class="limits">100 MiB per file · 500 MiB per room · 20 files</p>
       </section>
       <details class="about">
-        <summary aria-label="How nearby sharing works" title="How nearby sharing works"><svg aria-hidden="true"><use href="#icon-info" /></svg><span class="sr-only">How nearby sharing works</span></summary><div class="popover-content"><h2>Made for your devices.</h2>
+        <summary aria-label="How nearby sharing works" title="How nearby sharing works"><svg aria-hidden="true"><use href="#icon-info" /></svg><span class="sr-only">How nearby sharing works</span></summary><div class="popover-content"><h2>About Drift</h2>
         <p>
           Only devices with Drift open at this same URL can appear. Discovery
           uses a network address hint, not a scan of your Wi-Fi. Shared public
@@ -189,6 +187,5 @@
         </div>
       </details>
     </main>
-    <footer>Files move. Nothing stays.</footer>
   </body>
 </html>

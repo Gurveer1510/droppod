@@ -106,12 +106,12 @@ function renderDevices(list) {
     ? "You’re hidden"
     : nearby.length
       ? `${nearby.length}${list.truncated ? "+" : ""} device${nearby.length === 1 ? "" : "s"} nearby`
-      : "Your devices, within reach.";
+      : "Share with a nearby device";
   $("discovery-hint").textContent = !visible
     ? "Turn on Visible to find and be found."
     : nearby.length
       ? "Tap a device to request a connection."
-      : "Open Drift at this same URL on another device. It will appear here automatically.";
+      : "Open this same URL on both devices.";
   const buttons = nearby.map((device, index) => {
     const button = document.createElement("button");
     button.type = "button";

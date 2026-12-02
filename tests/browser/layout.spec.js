@@ -1,5 +1,18 @@
 import { test, expect } from "@playwright/test";
 
+test("Drift keeps the empty view inside a short window", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 578, height: 589 } });
+  try {
+    const page = await context.newPage();
+    await page.goto("/");
+    await expect(page.locator("#device-name")).toBeEnabled();
+    expect(await page.locator(".identity").evaluate((el) => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(589);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(589);
+  } finally {
+    await context.close();
+  }
+});
+
 for (const viewport of [
   { width: 320, height: 740 },
   { width: 390, height: 844 },
@@ -46,7 +59,7 @@ for (const viewport of [
       await page.getByLabel("Room code", { exact: true }).press("Escape");
       await expect(page.locator("#manual")).not.toHaveAttribute("open");
       await page.locator(".about > summary").click();
-      await expect(page.getByRole("heading", { name: "Made for your devices." })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "About Drift" })).toBeVisible();
       await page.locator(".about > summary").press("Escape");
       await expect(page.locator(".about")).not.toHaveAttribute("open");
     } finally {
