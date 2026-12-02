@@ -1,6 +1,6 @@
 # droppod testing and release gates
 
-These are tests to implement as their milestones arrive. No application tests have run yet because no application exists. Planning-document verification does not imply networking or browser compatibility validation.
+The test inventory below is the design checklist. Implemented checks now include Go unit/HTTP/WebSocket/concurrency tests, Node protocol/state tests and real Chromium WebRTC/download tests. See docs/verification.md for observed results and docs/release-checklist.md for remaining device/deployment gates. Local automation does not establish physical-device or WAN compatibility.
 
 Use the policy values in [PROTOCOL.md](PROTOCOL.md). Correct bytes, explicit consent, bounded resources and honest failure states matter more than raw throughput. Tests should check behavior/invariants, not reproduce the implementation line for line.
 

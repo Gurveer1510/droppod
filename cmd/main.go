@@ -2,9 +2,12 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
-	"log"
+	"log/slog"
+	"net"
 	"net/http"
+	"os"
 	"os/signal"
 	"syscall"
 	"time"
@@ -14,51 +17,66 @@ import (
 )
 
 func main() {
-
-	notifCtx, notifStop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
-	defer notifStop()
-
-	appCtx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-
-	wsServer := signaling.NewServer(appCtx)
-	server := http.Server{
-		Addr:         "127.0.0.1:8080",
-		ReadTimeout:  5 * time.Second,
-		WriteTimeout: 10 * time.Second,
-		IdleTimeout:  15 * time.Second,
-		Handler:      router.NewRouter(wsServer),
+	if err := run(); err != nil {
+		slog.Error("process_failed", "reason", err.Error())
+		os.Exit(1)
 	}
-
-	serveErr := make(chan error, 1)
-
-	go func() {
-		log.Println("Server listening on:", server.Addr)
-		serveErr <- server.ListenAndServe()
-	}()
-
+}
+func run() error {
+	cfg, err := signaling.ConfigFromEnv()
+	if err != nil {
+		return err
+	}
+	policy, err := router.PolicyFromEnv()
+	if err != nil {
+		return err
+	}
+	addr := os.Getenv("LISTEN_ADDR")
+	if addr == "" {
+		addr = "127.0.0.1:8080"
+	}
+	if port := os.Getenv("PORT"); port != "" {
+		addr = net.JoinHostPort("0.0.0.0", port)
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	ws := signaling.NewServerWithConfig(context.Background(), cfg)
+	app := &http.Server{Addr: addr, Handler: router.WithPolicy(ws, policy), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 16 * 1024}
+	adminAddr := os.Getenv("ADMIN_ADDR")
+	if adminAddr == "" {
+		adminAddr = "127.0.0.1:9090"
+	}
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /metrics", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "no-store")
+		json.NewEncoder(w).Encode(ws.Snapshot())
+	})
+	admin := &http.Server{Addr: adminAddr, Handler: mux, ReadHeaderTimeout: 5 * time.Second, WriteTimeout: 5 * time.Second, IdleTimeout: 15 * time.Second}
+	errs := make(chan error, 2)
+	go func() { slog.Info("listening", "address", addr); errs <- app.ListenAndServe() }()
+	go func() { errs <- admin.ListenAndServe() }()
+	var serveErr error
 	select {
-	case <-notifCtx.Done():
-		log.Println("Shutdown signal rcvd, draining connections...")
-	case err := <-serveErr:
-		if err != nil && !errors.Is(err, http.ErrServerClosed) {
-			log.Printf("HTTP server failed: %v", err)
-		}
+	case <-ctx.Done():
+	case serveErr = <-errs:
 	}
-
-	notifStop()
-
-	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer shutdownCancel()
-
-	if err := server.Shutdown(shutdownCtx); err != nil {
-		log.Printf("HTTP shutdown incomplete: %v", err)
+	stop()
+	shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if e := ws.Shutdown(shutdown); e != nil {
+		slog.Warn("websocket_shutdown_incomplete")
 	}
-
-	wsServerShutdownCtx, wsServerShudownCncl := context.WithTimeout(context.Background(), 5*time.Second)
-	defer wsServerShudownCncl()
-
-	if err := wsServer.Shutdown(wsServerShutdownCtx); err != nil {
-		log.Printf("WebSocket shutdown incomplete: %v", err)
+	if e := app.Shutdown(shutdown); e != nil {
+		app.Close()
+		slog.Warn("http_shutdown_incomplete")
 	}
+	if e := admin.Shutdown(shutdown); e != nil {
+		admin.Close()
+	}
+	slog.Info("shutdown_complete")
+	if errors.Is(serveErr, http.ErrServerClosed) {
+		return nil
+	}
+	return serveErr
 }

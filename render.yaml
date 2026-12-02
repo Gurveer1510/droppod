@@ -1,0 +1,18 @@
+# Free demo deployment. Render supplies PORT and RENDER_EXTERNAL_URL.
+# No database, paid service, disk, or TURN relay is provisioned.
+services:
+  - type: web
+    name: dropfile
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /healthz
+    envVars:
+      - key: STUN_URLS
+        value: stun:stun.cloudflare.com:3478
+      - key: MAX_FILE_BYTES
+        value: "104857600"
+      - key: MAX_BATCH_BYTES
+        value: "524288000"
+      - key: MAX_FILES
+        value: "20"

@@ -1,0 +1,27 @@
+# Linux production VM only. Requires the host's public UDP/TCP ports and DNS/TLS.
+services:
+  app:
+    environment:
+      TURN_URLS: ${TURN_URLS:?Set TURN_URLS}
+      TURN_SECRET_FILE: /run/secrets/turn_secret
+    secrets: [turn_secret]
+  turn:
+    image: coturn/coturn:4.7.0@sha256:a00afb5b4890de4df22bbe70379c6b316685dffee297d53cac1271dcb91fab93
+    entrypoint: [/bin/sh, /usr/local/bin/start-turn]
+    network_mode: host
+    user: "65534:10001"
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs: [/tmp]
+    volumes:
+      - ./deploy/start-turn.sh:/usr/local/bin/start-turn:ro
+      - ./deploy/turnserver.conf:/etc/coturn/turnserver.conf:ro
+      - ./secrets/turn-tls:/run/turn-tls:ro
+    secrets: [turn_secret]
+    mem_limit: 256m
+    pids_limit: 128
+secrets:
+  turn_secret:
+    file: ./secrets/turn-secret

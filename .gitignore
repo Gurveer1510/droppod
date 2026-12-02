@@ -1,0 +1,12 @@
+.env
+*.exe
+*.test
+node_modules/
+work/
+test-results/
+playwright-report/
+secrets/
+deploy/turnserver.conf
+outputs/
+.release-image
+.env.release.tmp

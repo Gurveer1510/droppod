@@ -1,6 +1,6 @@
 # droppod architecture
 
-This is a proposed design, not a description of implemented or tested software. Release scope and daily work are in [ROADMAP.md](ROADMAP.md). Protocol constants are in [PROTOCOL.md](PROTOCOL.md).
+This design now has an implementation. Current run instructions are in README.md and observed checks/remaining release gates in docs/verification.md. Release scope is in [ROADMAP.md](ROADMAP.md); protocol constants and coordination extensions are in [PROTOCOL.md](PROTOCOL.md). The proposed package layout below is conceptual: the implemented room/limit/TURN/metric logic is colocated in internal/signaling to keep one owner for atomic state transitions.
 
 ## One application, two communication paths
 
@@ -125,9 +125,9 @@ WebRTC data channels use encrypted transport. TURN forwards encrypted traffic an
 
 ## File memory and browser boundaries
 
-Send using bounded `File.slice` reads. Receive into Blob parts only within the declared cap and actual byte budget. In-memory Blob construction is not a universal disk stream. Full-file `SubtleCrypto.digest` requires the input in memory; hashing chunks and concatenating their digests does not produce the file's SHA-256. See [digest limitations](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/digest).
+Send using bounded `File.slice` reads. Receive into Blob parts only within the declared cap and actual byte budget. In-memory Blob construction is not a universal disk stream. Full-file `SubtleCrypto.digest` requires input in memory. This build instead uses vendored incremental SHA-256 with a single evolving hash state; it does not concatenate chunk digests. See [digest limitations](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/digest).
 
-Preview cap: 1 MiB, one file. Full MVP proposed cap: 10 MiB each, 20 MiB total batch, 10 files; promote only after real mobile tests. The receiver holds one file at a time and does not accept the next until the previous download is saved/dismissed and resources released. A malicious peer cannot be trusted to enforce the advertised cap; receiver counters and frame checks enforce it again.
+Current user-requested defaults: 100 MiB/file, 500 MiB/room and 20 files. Incremental sender/receiver SHA-256 avoids another whole-file hash buffer; physical-device memory validation remains outstanding. The receiver holds one file at a time and does not accept the next until the previous download is saved/dismissed and resources released. A malicious peer cannot be trusted to enforce the advertised cap; receiver counters and frame checks enforce it again.
 
 | Feature | Cross-browser approach | Limitation and fallback |
 |---|---|---|

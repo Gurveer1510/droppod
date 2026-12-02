@@ -1,6 +1,8 @@
 # droppod progress tracker
 
-Last review update: 2 December 2026. Application status: **Days 1–3 and 4A complete; Day 4B code accepted, final two-tab Ctrl+C check pending.**
+Last review update: 2 December 2026. **User changed to full implementation. Backend, frontend, transfer protocol, TURN credential support and deployment configuration are implemented. Local automated tests pass; production/device gates remain.**
+
+Current run instructions: README.md. Observed evidence: docs/verification.md. Remaining release gates: docs/release-checklist.md. The daily checkboxes below are historical study-session records, not the current implementation ledger.
 
 ## How to use this tracker
 
@@ -234,6 +236,6 @@ Table checkboxes are status markers; the daily lists below use Markdown task lis
 
 ## Current challenge
 
-Day 4B code accepted: main uses one signaling.Server routed into HTTP, observes signals or serving errors, avoids Fatalf, handles ErrServerClosed, and invokes bounded HTTP plus WS shutdown with accurate logging. All permanent tests pass uncached, vet passes and formatting is clean. Application code unchanged during this review.
+Complete deployment and physical-device release validation, not another guided daily exercise. See docs/verification.md for local tests and docs/release-checklist.md for the actual remaining gates. The user requested a radar UI, automatic network-hint discovery and larger limits. Current defaults: 100 MiB/file, 500 MiB/room, 20 files. Discovery and transfer engine tests pass, including an independently identical 100 MiB generated download; real-device validation remains pending.
 
-Final manual verification still pending: run built Windows executable, open two browser tabs and exchange messages, press Ctrl+C once, confirm both tabs disconnect and the process returns to prompt without panic/hanging. Allow up to approximately ten seconds due to sequential five-second budgets. Do not claim this process-level check was run by the assistant. After user confirms it, mark full 4B complete and proceed to 4C bounded queues. Expected context-cancelled read logs may still be classified ERROR by current handler; this does not itself indicate failed shutdown.
+No public launch is claimed. Docker runtime, live Coturn, HTTPS deployment, mobile/Safari/Firefox matrix, external rollback and billing alerts still need their target environments. The old user-performed browser-tab Ctrl+C check was not confirmed. This build passed a Windows terminal Ctrl+C smoke with two real WS protocol clients, plus the 25-room automated shutdown/cleanup test.

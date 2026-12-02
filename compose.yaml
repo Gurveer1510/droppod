@@ -1,0 +1,56 @@
+name: dropfile
+services:
+  app:
+    build: .
+    image: ${APP_IMAGE:-dropfile:local}
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    cpus: 1.0
+    pids_limit: 128
+    stop_grace_period: 15s
+    environment:
+      LISTEN_ADDR: 0.0.0.0:8080
+      ADMIN_ADDR: 127.0.0.1:9090
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost}
+      TRUSTED_PROXIES: 172.30.80.2/32
+      PROXY_IP_HEADER: X-Real-IP
+      STUN_URLS: ${STUN_URLS:-}
+      MAX_ROOMS: ${MAX_ROOMS:-100}
+      MAX_CONNECTIONS: ${MAX_CONNECTIONS:-200}
+      MAX_PER_IP: ${MAX_PER_IP:-10}
+      MAX_FILE_BYTES: ${MAX_FILE_BYTES:-104857600}
+      MAX_BATCH_BYTES: ${MAX_BATCH_BYTES:-524288000}
+      MAX_FILES: ${MAX_FILES:-20}
+    networks:
+      internal:
+        ipv4_address: 172.30.80.3
+  caddy:
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      DOMAIN: ${DOMAIN:-http://localhost}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    mem_limit: 128m
+    pids_limit: 128
+    networks:
+      internal:
+        ipv4_address: 172.30.80.2
+networks:
+  internal:
+    ipam:
+      config:
+        - subnet: 172.30.80.0/24
+volumes:
+  caddy_data:
+  caddy_config:

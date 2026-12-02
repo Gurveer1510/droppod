@@ -1,6 +1,6 @@
 # droppod development roadmap
 
-Planning baseline: 28 November 2026. These are study sessions, not calendar deadlines. Start whenever you are ready. No application has been implemented. Read [ARCHITECTURE.md](ARCHITECTURE.md) next for the design, and use [PROGRESS.md](PROGRESS.md) to record evidence.
+Planning baseline: 28 November 2026. On 2 December the user changed from guided study sessions to full implementation. The application and deployment configuration are implemented; actual validation status is in docs/verification.md. The original sessions below remain a learning/reference path, not a current completion ledger or a claim that production/device release gates passed.
 
 ## Scope and pace
 

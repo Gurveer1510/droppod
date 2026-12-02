@@ -34,7 +34,7 @@ func TestHealthzEndpoint(t *testing.T) {
 			method:         http.MethodPost,
 			endpoint:       "/healthz",
 			expectedStatus: http.StatusMethodNotAllowed,
-			expectBody:     "",
+			expectBody:     "Method Not Allowed\n",
 		},
 	}
 

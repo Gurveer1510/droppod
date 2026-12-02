@@ -4,5 +4,5 @@ import "embed"
 
 // Assets contains the page and its browser modules.
 //
-//go:embed index.html app.js style.css
+//go:embed *.html *.js *.css vendor/*.js vendor/noble/*.js vendor/noble/LICENSE.txt
 var Assets embed.FS

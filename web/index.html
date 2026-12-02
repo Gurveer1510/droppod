@@ -1,29 +1,247 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DropPod</title>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>DropFile · Nearby sharing</title>
+    <meta
+      name="description"
+      content="Find another device, tap to connect, and share files directly."
+    />
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/vendor/qrcodegen.js" defer></script>
     <script type="module" src="./app.js"></script>
-    <link rel="stylesheet" href="./style.css">
-</head>
-    <h3>DropPod</h3>
-    <div>
-        <p id="status">Not connected</p>
-    </div>
-
-    <div>
-        <input type="file" id="fileInput" />
-        <button type="button" id="uploadButton">Upload</button>
-    </div>
-
-    <input type="text" id="msgBox">
-    <button id="sendMsg"> Send Message </button>
-    <div>
-        <b>
-            Message from server:
-        </b>
-        <p id="socketMsg"></p>
-    </div>
-</body>
+  </head>
+  <body>
+    <svg class="icon-defs" aria-hidden="true">
+      <defs>
+        <symbol id="icon-computer" viewBox="0 0 24 24">
+          <rect x="3" y="3" width="18" height="13" rx="2" />
+          <path d="M8 21h8M12 16v5" />
+        </symbol>
+        <symbol id="icon-phone" viewBox="0 0 24 24">
+          <rect x="6" y="2" width="12" height="20" rx="3" />
+          <path d="M10 18h4" />
+        </symbol>
+        <symbol id="icon-tablet" viewBox="0 0 24 24">
+          <rect x="4" y="2" width="16" height="20" rx="3" />
+          <path d="M11 18h2" />
+        </symbol>
+      </defs>
+    </svg>
+    <header>
+      <a class="brand" href="/"
+        >dropfile<span class="brand-mark" aria-hidden="true">◌</span></a
+      ><span class="header-caption">A direct connection.</span
+      ><span class="badge">Experimental</span>
+    </header>
+    <main>
+      <div class="heading">
+        <p class="eyebrow">LESS BETWEEN YOUR DEVICES</p>
+        <h1>Find. Tap. Share.</h1>
+        <p>
+          Open DropFile on your other device.<br />When it appears, tap it to
+          connect.
+        </p>
+      </div>
+      <section class="app" aria-label="DropFile sharing">
+        <div class="toolbar">
+          <span class="connection"
+            ><span id="status-dot" class="status-dot"></span
+            ><span id="connection" role="status">Connecting…</span></span
+          ><button id="leave" class="text-button" hidden>Disconnect</button>
+        </div>
+        <p id="error" role="alert" class="error" hidden></p>
+        <div id="pairing">
+          <div class="radar" id="radar" aria-label="Devices on your network">
+            <div class="radar-grid" aria-hidden="true"></div>
+            <div class="radar-sweep" aria-hidden="true"></div>
+            <div class="radar-center">
+              <span class="self-icon"
+                ><svg aria-hidden="true">
+                  <use id="self-use" href="#icon-computer" /></svg></span
+              ><span>You</span>
+            </div>
+            <div id="devices"></div>
+          </div>
+          <div class="scan-copy">
+            <h2 id="nearby-title">Looking for devices</h2>
+            <p id="discovery-hint" role="status">
+              Keep this page open on both devices.
+            </p>
+          </div>
+          <div id="more-devices" class="more-devices" hidden></div>
+          <div class="identity">
+            <label for="device-name">You appear as</label
+            ><input
+              id="device-name"
+              maxlength="32"
+              autocomplete="off"
+              disabled
+            /><label class="visibility"
+              ><input
+                id="visible"
+                type="checkbox"
+                checked
+                disabled
+              />Visible</label
+            >
+          </div>
+          <details id="manual" class="manual">
+            <summary>Connect with a code instead</summary>
+            <div class="manual-options">
+              <button id="create" class="secondary" disabled>
+                Create a room
+              </button>
+              <form id="join-form">
+                <label class="sr-only" for="code-input">Room code</label
+                ><input
+                  id="code-input"
+                  inputmode="numeric"
+                  pattern="[0-9]{6}"
+                  maxlength="6"
+                  autocomplete="off"
+                  placeholder="6-digit code"
+                  required
+                /><button id="join" class="secondary" disabled>Join</button>
+              </form>
+            </div>
+          </details>
+        </div>
+        <div id="room" hidden>
+          <div id="invite" class="invite" hidden>
+            <p class="eyebrow">SHARE THIS ROOM CODE</p>
+            <p id="room-code" class="room-code"></p>
+            <p id="expiry" class="muted"></p>
+            <div class="actions">
+              <button id="copy-code" class="secondary">Copy code</button
+              ><button id="copy-link" class="secondary">
+                Copy invite link
+              </button>
+            </div>
+            <div
+              id="qr"
+              class="qr"
+              role="img"
+              aria-label="Scan to request to join this room"
+            ></div>
+          </div>
+          <div id="waiting" class="waiting" hidden>
+            <span class="waiting-orbit" aria-hidden="true"></span>
+            <h2 id="waiting-title">Waiting for approval</h2>
+            <p id="waiting-note">
+              Approve the connection on your other device.
+            </p>
+            <button id="cancel-request" class="text-button">
+              Cancel request
+            </button>
+          </div>
+          <div id="confirmation" class="confirmation" hidden>
+            <span class="request-icon" aria-hidden="true">?</span>
+            <p class="eyebrow">CONNECTION REQUEST</p>
+            <h2 id="request-name">A device wants to connect</h2>
+            <p>Only accept if this is the device you expect.</p>
+            <div class="actions">
+              <button id="approve" class="primary">Accept connection</button
+              ><button id="deny" class="secondary">Decline connection</button>
+            </div>
+          </div>
+          <div id="paired" hidden>
+            <div class="peer-heading">
+              <span class="paired-icon"
+                ><svg aria-hidden="true"><use href="#icon-computer" /></svg
+              ></span>
+              <div>
+                <span class="muted">CONNECTED TO</span>
+                <h2 id="peer-name">Your other device</h2>
+              </div>
+            </div>
+            <details class="connection-check">
+              <summary>Compare connection words</summary>
+              <p id="phrase"></p>
+              <p class="muted">The same words should appear on both devices.</p>
+            </details>
+            <div id="sender" hidden>
+              <label id="dropzone" class="dropzone" for="files"
+                ><span aria-hidden="true" class="add-file">+</span
+                ><strong>Choose files</strong><span>or drop them here</span
+                ><input id="files" type="file" multiple disabled
+              /></label>
+              <ul id="queue" class="queue" aria-label="Queued files"></ul>
+            </div>
+            <div id="receiver" class="receiver-idle" hidden>
+              <h3>Ready to receive</h3>
+              <p>
+                Your other device can choose files now.<br />You approve each
+                file before it arrives.
+              </p>
+            </div>
+            <div id="offer" class="notice" hidden>
+              <p class="eyebrow">INCOMING FILE</p>
+              <h3 id="offer-name"></h3>
+              <p id="offer-size"></p>
+              <div class="actions">
+                <button id="accept" class="primary">Accept file</button
+                ><button id="reject" class="secondary">Decline file</button>
+              </div>
+            </div>
+            <div id="transfer" class="transfer" hidden>
+              <div class="transfer-title">
+                <strong id="transfer-name"></strong
+                ><button id="cancel" class="text-button">
+                  Cancel transfer
+                </button>
+              </div>
+              <p id="transfer-state" role="status"></p>
+              <progress
+                id="progress"
+                max="1"
+                value="0"
+                aria-label="Received bytes"
+              ></progress>
+              <div class="progress-meta">
+                <span id="received"></span><span id="speed"></span>
+              </div>
+            </div>
+            <div id="download" class="notice success" hidden>
+              <h3>File verified. Ready to save.</h3>
+              <p>Download it, then continue to the next file.</p>
+              <div class="actions">
+                <a id="download-link" class="primary" download>Download file</a
+                ><button id="discard" class="secondary">
+                  Discard &amp; continue
+                </button>
+              </div>
+              <button id="download-done" class="text-button" hidden>
+                Release this file &amp; continue
+              </button>
+            </div>
+          </div>
+        </div>
+        <p id="file-limits" class="limits">
+          100 MiB per file · 500 MiB per room · 20 files
+        </p>
+      </section>
+      <details class="about">
+        <summary>How nearby sharing works</summary>
+        <p>
+          Only devices with DropFile open at this same URL can appear. Discovery
+          uses a network address hint, not a scan of your Wi-Fi. Shared public
+          networks or VPNs may include other people; you always approve a
+          connection and each file.
+        </p>
+        <p>
+          Files travel over encrypted WebRTC. The app server handles discovery
+          and connection setup, not file contents. Keep both tabs open and
+          devices awake. Large files need available memory on the receiving
+          device.
+        </p>
+        <label class="relay-setting"
+          ><input id="relay-only" type="checkbox" />Use relay only (requires
+          configured TURN)</label
+        >
+      </details>
+    </main>
+    <footer>Two devices. Less in the middle.</footer>
+  </body>
 </html>

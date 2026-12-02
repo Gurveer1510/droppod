@@ -1,0 +1,11 @@
+.git
+.env*
+secrets
+node_modules
+work
+outputs
+test-results
+playwright-report
+*.exe
+*.test
+deploy/turnserver.conf

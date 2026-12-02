@@ -144,7 +144,7 @@ const firstBytes = await selectedFile.slice(0, 16).arrayBuffer();
 
 ## Phase 9 — Usable frontend and QR pairing
 
-**Before implementation:** Semantic HTML supplies built-in keyboard/form behavior. CSS flex/grid and media queries adapt layout. `textContent` displays data without parsing it as HTML. A QR code encodes an invitation; there is no automatic “nearby device” discovery.
+**Before implementation:** Semantic HTML supplies built-in keyboard/form behavior. CSS flex/grid and media queries adapt layout. `textContent` displays data without parsing it as HTML. A QR code encodes an invitation; the original phase used no nearby discovery; the current radar uses server-assisted network hints, not a browser Wi-Fi scan.
 
 **Exercises:** Build a labeled code form preserving `000123`; submit by Enter. Stack controls in a narrow viewport without horizontal scrolling. Render a filename containing `<img ...>` as harmless text. Encode a dummy fragment invite, parse it, clear it from the address bar and expire it. Implement drag/drop only after normal file input works.
 

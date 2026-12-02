@@ -1,6 +1,13 @@
 # Proposed droppod v1 protocol
 
-This is a design contract for implementation, with examples and pseudocode rather than a complete implementation. JSON control messages and binary chunk framing are intentionally separate. All fields, transitions and limits must be validated on receipt, even if your own sender generates them correctly.
+This is the design contract used by the implementation. JSON control messages and binary chunk framing are intentionally separate. All fields, transitions and limits are validated on receipt, even if our own sender generates them correctly. The implementation notes below document the additional coordination needed for cancellation and download release.
+
+## Implemented v1 coordination extensions
+
+- `ready_next`: receiver → sender, matching `transfer_id`, empty payload. Sent only after a completed file's download has started and the user explicitly releases it, or explicitly discards it. The sender waits after `complete`; it must not send the next offer before this event. Downloads cannot be silently revoked to make room for the next file.
+- `cancel_ack`: peer → cancelling peer, matching `transfer_id`, empty payload. When a receiver cancels, it drops retained parts, drains already-in-flight validated chunks without storing them, and waits at most five seconds for the sender to stop its producer and acknowledge on the same ordered channel. Only then is the receiver idle. Sender-originated cancellation is already ordered after its chunks. This handles independent transport directions without letting late bytes contaminate a new transfer.
+- Capabilities always require SHA-256 in this build. There is no silent downgrade. The user raised defaults and maximums to 100 MiB/file, 500 MiB/room and 20 files. Lower environment overrides are supported. Incremental hashing avoids another whole-file hash allocation; physical-device memory validation remains outstanding.
+- Canceled/rejected offers consume declared budgets. A peer cancellation also clears the sender's queued files; users can select another file after cleanup if room budgets permit.
 
 ## Common limits and lifetimes
 
@@ -19,13 +26,29 @@ All sizes are byte counts; KiB = 1024 bytes, MiB = 1048576 bytes. These are star
 | Create/join | 3 creates/min/IP burst 3; 5 joins/min/IP burst 5; 20 joins/room/min; 10 connections/IP |
 | Limiter memory | At most 10,000 IP buckets, expire after 15 min idle; reject new buckets at cap |
 | JSON data-channel control | 8 KiB max; name max 255 UTF-8 bytes; MIME max 128 ASCII bytes |
-| File/batch | Preview: one file ≤1 MiB. MVP: ≤10 files, ≤10 MiB each, ≤20 MiB total, contingent on device tests |
+| File/batch | Current defaults/maxima: 20 files, 100 MiB each, 500 MiB total; one current receiver file retained |
 | Binary payload | Up to 16 KiB, additionally limited by negotiated SCTP maxMessageSize minus header |
 | Send queue | High water 256 KiB; low water 64 KiB, frame-inclusive |
 | Deadlines | Negotiation 30 s; file consent 60 s; no received-byte progress 30 s; final completion ACK 15 s |
 | Recovery | 10 s grace for ICE disconnected; immediate abort for failed/channel close; fresh room after terminal loss |
 
 NAT-shared IPs can cause false-positive limits; record aggregate limit hits and adjust after measurement. IP limits are not identity. Also bound global attempts, connections and TURN allocations. Configure these constants centrally rather than scattering magic values.
+
+## Implemented nearby discovery
+
+Discovery is a network hint, not LAN identity proof. Only configured trusted proxies supply original addresses. Canonical ngrok origins auto-trust loopback and use the final XFF element; other origins retain explicit trusted-hop configuration. No client-supplied network identifier is accepted. Private IPv4 /24, public IPv4 exact NAT address and IPv6 /64 define ephemeral groups. Loopback is grouped locally. No raw address is included in discovery events.
+
+| Message | Payload / authorization |
+|---|---|
+| `set_presence` | `name` (optional anonymous default; max 32 Unicode letters/digits/spaces/dashes/underscores and 80 UTF-8 bytes), `kind` (`computer`, `phone`, `tablet`), `visible` boolean |
+| `discover_devices` | Empty; refresh presence and return a list |
+| `device_list` | Server response/push: `self`, `devices` (max 24), `visible`, `truncated`; devices contain only `device_id`, `name`, `kind` |
+| `connect_device` | `device_id`; both devices must be active, visible, available and in the same server-derived group |
+| `connection_requested` | Response to requester with `device_name` |
+| `connection_request` | Event to receiver with `pending_id`, `device_name` |
+| `accept_device` / `reject_device` | Exact `pending_id`; only that pending receiver, within 30 seconds |
+
+A request atomically reserves a room and both devices. Acceptance assigns requester as host/file sender and receiver as guest, then uses the existing paired/SDP/ICE protocol. Manual `confirm_join` cannot approve discovery requests. Reject, timeout, cancellation or disconnect clears them. Busy/hidden devices are excluded. Presence refreshes every 15 seconds, expires after 45 seconds, and bounded lists are diffed once per second. IDs expire with the connection. Existing room/rate/queue limits apply. The metric ledger now caps at 20 file events.
 
 ## Signaling transport
 
@@ -133,7 +156,7 @@ await complete; do not report success merely because queue drained
 
 Capacity wait: set `bufferedAmountLowThreshold` before waiting; install `bufferedamountlow`, `close`, `error`, abort and deadline handlers; immediately recheck capacity after registration; remove every listener/timer when settled. The event is a threshold crossing, so never assume a future event will arrive if the buffer is already low. Enforce `bufferedAmount + nextFrameLength <= highWater` in the single producer. Browser queue accounting does not represent receiver memory or all network buffering. See [bufferedAmount](https://developer.mozilla.org/en-US/docs/Web/API/RTCDataChannel/bufferedAmount).
 
-For MVP digest calculation, read/hash the bounded file on sender before offering and compare the completed receiver buffer before `complete`. Preview checks exact length and uses external fixture hashes during testing; it must not claim application-level digest verification.
+The sender incrementally hashes 1 MiB file slices before offering. The receiver incrementally hashes approved chunks and compares the final digest before `complete`. Preview checks exact length and uses external fixture hashes during testing; it must not claim application-level digest verification.
 
 ## Transfer state machine
 
