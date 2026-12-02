@@ -55,6 +55,27 @@ function recalled(key) {
     return null;
   }
 }
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const savedMotion = recalled("dropfile-radar-motion");
+let motionChoice = savedMotion === null ? null : savedMotion === "on";
+function updateRadarMotion() {
+  const moving = motionChoice ?? !reducedMotion.matches;
+  $("radar").dataset.motion = moving ? "on" : "off";
+  $("radar-motion").textContent = moving ? "Pause sweep" : "Start sweep";
+  $("radar-motion").setAttribute(
+    "aria-label",
+    moving ? "Pause radar animation" : "Start radar animation",
+  );
+  $("radar-motion").setAttribute("aria-pressed", String(moving));
+  show("radar-motion");
+}
+$("radar-motion").onclick = () => {
+  motionChoice = $("radar").dataset.motion !== "on";
+  remember("dropfile-radar-motion", motionChoice ? "on" : "off");
+  updateRadarMotion();
+};
+reducedMotion.addEventListener("change", updateRadarMotion);
+updateRadarMotion();
 function renderDevices(list) {
   self = list.self;
   nearby = list.devices ?? [];

@@ -190,6 +190,7 @@ p {
     linear-gradient(90deg, transparent 49.8%, #e4ece5 50%, transparent 50.2%),
     linear-gradient(transparent 49.8%, #e4ece5 50%, transparent 50.2%);
   border: 1px solid #e0eae2;
+  z-index: 0;
 }
 .radar-sweep {
   position: absolute;
@@ -197,17 +198,44 @@ p {
   border-radius: 50%;
   background: conic-gradient(
     from 0deg,
-    transparent 290deg,
-    #b7dec340 345deg,
-    #79b69040 359deg,
+    transparent 285deg,
+    #176b4f05 300deg,
+    #176b4f28 350deg,
+    #176b4f52 359deg,
     transparent 360deg
   );
-  animation: sweep 12s linear infinite;
+  animation: sweep 4s linear infinite;
+  transform-origin: center;
+  will-change: transform;
   pointer-events: none;
-  z-index: -1;
+  z-index: 1;
+}
+.radar-sweep::after {
+  content: "";
+  position: absolute;
+  left: calc(50% - 1px);
+  bottom: 50%;
+  width: 2px;
+  height: 50%;
+  background: linear-gradient(to top, #176b4f22, #176b4fcc);
+  border-radius: 2px;
+}
+#devices {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+.device-node {
+  pointer-events: auto;
+}
+.radar-motion {
+  margin-top: 8px;
+  font-size: 12px;
 }
 .radar-center {
   position: absolute;
+  z-index: 2;
   inset: 40% 38%;
   display: flex;
   align-items: center;
@@ -811,4 +839,11 @@ footer {
   .device-node {
     animation: none;
   }
+}
+/* An explicit page control may enable motion without changing OS settings. */
+.radar[data-motion="on"] .radar-sweep {
+  animation: sweep 4s linear infinite;
+}
+.radar[data-motion="off"] .radar-sweep {
+  animation-play-state: paused;
 }
