@@ -1,4 +1,4 @@
-# DropFile
+# Drift
 
 Browser-to-browser file sharing with Go signaling and plain JavaScript. Devices appear on a simple radar. Tap one to send a connection request and accept on the other device. Each file requires separate receiver approval; contents travel over one encrypted, reliable, ordered WebRTC data channel.
 
@@ -26,7 +26,7 @@ Go must match `go.mod`. Node is needed only for tests. Keep devices awake and ta
 
 ## Nearby discovery and ngrok
 
-Only active DropFile pages using the **same URL** can appear. This is server-assisted address grouping, not browser Wi-Fi scanning: private IPv4 uses a /24 hint, public IPv4 an exact shared NAT address, and IPv6 a /64 hint. VPNs, carrier NAT, guest networks or IPv4/IPv6 differences can produce extra or missing peers. Use code/QR pairing as a fallback. Radar positions are a layout, not distance or location.
+Only active Drift pages using the **same URL** can appear. This is server-assisted address grouping, not browser Wi-Fi scanning: private IPv4 uses a /24 hint, public IPv4 an exact shared NAT address, and IPv6 a /64 hint. VPNs, carrier NAT, guest networks or IPv4/IPv6 differences can produce extra or missing peers. Use code/QR pairing as a fallback. Radar positions are a layout, not distance or location.
 
 You can rename the anonymous device and turn **Visible** off. A list contains at most 24 available peers, excludes busy/hidden devices and expires presence after 45 seconds without a 15-second heartbeat. Only the device you tap receives your request, and **it must accept**; a network hint never grants room membership. Names/kinds/ephemeral device IDs stay in memory and no IP is included in peer lists. A nickname and visibility preference are stored locally in your browser; default names are anonymous.
 

@@ -76,6 +76,26 @@ $("radar-motion").onclick = () => {
 };
 reducedMotion.addEventListener("change", updateRadarMotion);
 updateRadarMotion();
+const utilityPanels = [$("manual"), document.querySelector(".about"), $("additional-devices")];
+for (const panel of utilityPanels) {
+  panel.addEventListener("toggle", () => {
+    if (panel.open)
+      for (const other of utilityPanels)
+        if (other !== panel) other.open = false;
+  });
+}
+document.addEventListener("click", (event) => {
+  for (const panel of utilityPanels)
+    if (!panel.contains(event.target)) panel.open = false;
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape") return;
+  for (const panel of utilityPanels)
+    if (panel.open) {
+      panel.open = false;
+      panel.querySelector("summary").focus();
+    }
+});
 function renderDevices(list) {
   self = list.self;
   nearby = list.devices ?? [];
@@ -86,12 +106,12 @@ function renderDevices(list) {
     ? "You’re hidden"
     : nearby.length
       ? `${nearby.length}${list.truncated ? "+" : ""} device${nearby.length === 1 ? "" : "s"} nearby`
-      : "Looking for devices";
+      : "Your devices, within reach.";
   $("discovery-hint").textContent = !visible
     ? "Turn on Visible to find and be found."
     : nearby.length
       ? "Tap a device to request a connection."
-      : "Open this same URL on your other device.";
+      : "Open Drift at this same URL on another device. It will appear here automatically.";
   const buttons = nearby.map((device, index) => {
     const button = document.createElement("button");
     button.type = "button";
@@ -132,9 +152,16 @@ function renderDevices(list) {
   $("devices").replaceChildren(...buttons.slice(0, 6));
   $("more-devices").replaceChildren(...buttons.slice(6));
   show("more-devices", buttons.length > 6);
+  show("additional-devices", buttons.length > 6);
+  $("more-title").textContent = `+${Math.max(0, buttons.length - 6)} more devices`;
+  if (buttons.length <= 6) $("additional-devices").open = false;
 }
 function roomView() {
   roomOpen = true;
+  document.body.classList.add("room-open");
+  $("manual").open = false;
+  document.querySelector(".about").open = false;
+  $("additional-devices").open = false;
   show("pairing", false);
   show("room");
   show("leave");
@@ -160,6 +187,7 @@ function reset(message = "Ready on this network") {
   pendingMode = null;
   invite = null;
   roomOpen = false;
+  document.body.classList.remove("room-open");
   for (const id of [
     "room",
     "leave",
@@ -334,8 +362,9 @@ signal.addEventListener("disconnected", () => {
   $("status-dot").classList.remove("connected");
   $("devices").replaceChildren();
   $("more-devices").replaceChildren();
+  show("additional-devices", false);
   $("nearby-title").textContent = "You’re offline";
-  $("discovery-hint").textContent = "Reload to reconnect to DropFile.";
+  $("discovery-hint").textContent = "Reload to reconnect to Drift.";
 });
 $("approve").onclick = attempt(async () => {
   if (pending)
@@ -468,7 +497,7 @@ window.addEventListener("pagehide", () => {
 try {
   if (!isSecureContext || !crypto.subtle || !globalThis.RTCPeerConnection)
     throw new Error(
-      "Open DropFile over HTTPS or localhost in a WebRTC browser",
+      "Open Drift over HTTPS or localhost in a WebRTC browser",
     );
   const response = await fetch("/config.json", { cache: "no-store" });
   if (!response.ok) throw new Error("Cannot load sharing limits");
