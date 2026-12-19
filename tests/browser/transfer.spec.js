@@ -37,6 +37,7 @@ async function pair(a, b) {
   await a
     .getByRole("button", { name: "Accept connection", exact: true })
     .click();
+  await expect(b.locator("#phrase")).toHaveText(/\S/);
   await expect(a.locator("#phrase")).toHaveText(
     await b.locator("#phrase").textContent(),
   );
@@ -54,6 +55,7 @@ test("real WebRTC transfers boundary files with consent, digest and explicit rel
   test.setTimeout(150000);
   const { a, b, context, errors, frames } = await devices(browser);
   await pair(a, b);
+  expect(frames.some(frame => JSON.parse(frame).type === "ice_config_request")).toBe(false);
   const payloads = [
     Buffer.alloc(0),
     Buffer.from([0, 255, 128, 1]),
@@ -144,10 +146,13 @@ test("invite fragment is consumed, join requires confirmation, and rejection per
   await b.goto(invite);
   await expect(b.locator("#waiting")).toBeVisible();
   expect(new URL(b.url()).hash).toBe("");
+  await expect(a.locator("#confirmation")).toBeVisible();
+  await expect(a.locator("#invite")).toBeHidden();
   await a
     .getByRole("button", { name: "Decline connection", exact: true })
     .click();
   await expect(b.locator("#pairing")).toBeVisible();
+  await expect(a.locator("#invite")).toBeVisible();
   await b.goto(invite);
   await expect(b.locator("#waiting")).toBeVisible();
   await a

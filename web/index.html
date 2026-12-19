@@ -7,6 +7,17 @@
     <title>Drift · Nearby sharing</title>
     <meta name="description" content="Find another device, tap to connect, and share files directly." />
     <link rel="stylesheet" href="/style.css" />
+    <link rel="modulepreload" href="/signaling.js" />
+    <link rel="modulepreload" href="/peer.js" />
+    <link rel="modulepreload" href="/policy.js" />
+    <link rel="modulepreload" href="/transfer.js" />
+    <link rel="modulepreload" href="/hash.js" />
+    <link rel="modulepreload" href="/codec.js" />
+    <link rel="modulepreload" href="/channel.js" />
+    <link rel="modulepreload" href="/vendor/noble/sha2.js" />
+    <link rel="modulepreload" href="/vendor/noble/_md.js" />
+    <link rel="modulepreload" href="/vendor/noble/_u64.js" />
+    <link rel="modulepreload" href="/vendor/noble/utils.js" />
     <script src="/vendor/qrcodegen.js" defer></script>
     <script type="module" src="./app.js"></script>
   </head>
@@ -20,7 +31,7 @@
       <symbol id="icon-edit" viewBox="0 0 24 24"><path d="m15 4 5 5M4 20l5-1L20 8a2 2 0 0 0-4-4L5 15Z"/></symbol>
     </defs></svg>
     <header class="site-header">
-      <a class="brand" href="/" aria-label="Drift home">Drift</a>
+      <a class="brand" href="/" aria-label="Drift home"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 24 13 8h5L8 24zm10 0L23 8h5L18 24z" fill="currentColor" stroke="none"/></svg>Drift</a>
     </header>
     <main>
       <section class="app" aria-label="Drift sharing">
@@ -37,8 +48,8 @@
             <div id="devices"></div>
           </div>
           <div class="scan-copy">
-            <h1 id="nearby-title">Share with a nearby device</h1>
-            <p id="discovery-hint" role="status">Open this same URL on both devices.</p>
+            <h1 id="nearby-title">Send a file</h1>
+            <p id="discovery-hint" role="status">Open Drift on the other device to see it here.</p>
             <button id="radar-motion" class="text-button radar-motion" type="button" aria-pressed="false" hidden>Start sweep</button>
           </div>
           <details id="additional-devices" class="additional-devices" hidden><summary id="more-title">More devices</summary><div id="more-devices" class="more-devices" hidden></div></details>
@@ -47,16 +58,16 @@
             <label class="visibility"><input id="visible" type="checkbox" aria-label="Visible" checked disabled/><span>Visible</span><span class="network-label">on this network</span></label>
           </div>
           <details id="manual" class="manual">
-            <summary aria-label="Connect with a code instead" title="Connect with a code"><svg aria-hidden="true"><use href="#icon-link"/></svg><span class="utility-label">Connect with a code</span></summary>
-            <div class="popover-content"><h2>Connect with a code</h2><p class="muted">Use a room code or invite link when your device doesn't appear.</p>
-              <div class="manual-options"><button id="create" class="secondary" disabled>Create a room</button><div class="or-divider">or join a room</div><form id="join-form"><label class="sr-only" for="code-input">Room code</label><input id="code-input" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" placeholder="6-digit code" required/><button id="join" class="primary" disabled>Join</button></form></div>
+            <summary aria-label="Connect with a code instead" title="Connect with a code"><svg aria-hidden="true"><use href="#icon-link"/></svg><span class="utility-label">Room code</span></summary>
+            <div class="popover-content"><h2>Share by code</h2><p class="muted">Create a room to send files. Enter a code to receive them.</p>
+              <div class="manual-options"><button id="create" class="secondary" disabled>Create a room</button><div class="or-divider">or join a room</div><form id="join-form"><label class="sr-only" for="code-input">Room code</label><input id="code-input" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" maxlength="6" autocomplete="off" placeholder="6-digit code" required/><button id="join" class="primary" disabled>Join</button></form></div>
             </div>
           </details>
         </div>
         <div id="room" aria-label="Connection and file sharing" hidden>
           <button id="leave" class="text-button disconnect" hidden>Disconnect</button>
           <div id="invite" class="invite" hidden>
-            <p class="eyebrow">SHARE THIS ROOM CODE</p>
+            <p class="eyebrow">ROOM CODE</p>
             <p id="room-code" class="room-code"></p>
             <p id="expiry" class="muted"></p>
             <div class="actions">
@@ -65,6 +76,7 @@
                 Copy invite link
               </button>
             </div>
+            <p class="muted">Scan on the receiving device, then approve its request here.</p>
             <div
               id="qr"
               class="qr"
@@ -98,7 +110,7 @@
                 ><svg aria-hidden="true"><use href="#icon-computer" /></svg
               ></span>
               <div>
-                <span class="muted">CONNECTED TO</span>
+                <span id="peer-stage" class="muted">CONNECTING</span>
                 <h2 id="peer-name">Your other device</h2>
               </div>
             </div>

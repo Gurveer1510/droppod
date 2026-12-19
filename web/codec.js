@@ -1,7 +1,7 @@
 import { integer, LIMITS } from "./policy.js";
 export const HEADER = 20;
 export function encodeChunk(id, offset, payload) {
-  const data = new Uint8Array(payload);
+  const data = payload instanceof Uint8Array ? payload : new Uint8Array(payload);
   if (
     !integer(id, 0xffffffff, 1) ||
     !integer(offset) ||

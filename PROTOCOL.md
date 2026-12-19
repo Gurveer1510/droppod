@@ -71,7 +71,7 @@ Envelope:
 | `join_pending` | Server → guest | Pending deadline; generic status, no room member details |
 | `join_requested` | Server → host | Server-generated `pending_id`; no untrusted identity claim |
 | `confirm_join` / `reject_join` | Host → server | Exact `pending_id`, verify host owns this room and pending slot |
-| `paired` | Server → both | `room_id`, assigned `role`, random matching confirmation phrase; invalidate code/invite atomically |
+| `paired` | Server → both | `room_id`, assigned `role`, random matching confirmation phrase; invalidate code/invite atomically. Clients connecting to `/ws?ice=inline` receive their own `ice_config` here after approval. This counts as the first issuance. Older clients still request it separately. |
 | `ice_config_request` | Either paired client → server | Empty payload; full MVP only; bound per-client issuance |
 | `ice_config` | Server → requesting client | STUN/TURN URLs, short-lived username/credential and expiry; never shared static secret |
 | `offer` | Host → other via server | `attempt_id`, `description:{type:"offer",sdp}`; only once per attempt |
@@ -156,7 +156,7 @@ await complete; do not report success merely because queue drained
 
 Capacity wait: set `bufferedAmountLowThreshold` before waiting; install `bufferedamountlow`, `close`, `error`, abort and deadline handlers; immediately recheck capacity after registration; remove every listener/timer when settled. The event is a threshold crossing, so never assume a future event will arrive if the buffer is already low. Enforce `bufferedAmount + nextFrameLength <= highWater` in the single producer. Browser queue accounting does not represent receiver memory or all network buffering. See [bufferedAmount](https://developer.mozilla.org/en-US/docs/Web/API/RTCDataChannel/bufferedAmount).
 
-The sender incrementally hashes 1 MiB file slices before offering. The receiver incrementally hashes approved chunks and compares the final digest before `complete`. Preview checks exact length and uses external fixture hashes during testing; it must not claim application-level digest verification.
+The sender incrementally hashes 1 MiB file slices before offering. After approval it reads up to 512 KiB at a time, framing each block at the negotiated payload size and checking channel capacity before every send. The receiver incrementally hashes approved chunks and compares the final digest before `complete`. Preview checks exact length and uses external fixture hashes during testing; it must not claim application-level digest verification.
 
 ## Transfer state machine
 

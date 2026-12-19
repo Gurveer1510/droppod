@@ -244,3 +244,31 @@ test("cancel releases partial state and does not resurrect completion", async ()
   p.sender.close();
   p.receiver.close();
 });
+
+test("bounded file reads preserve a short final frame and negotiated message limits", async () => {
+  const p = await pair();
+  const n = 512 * 1024 + 77;
+  const file = new File([new Uint8Array(n)], "batch.bin");
+  const reads = [];
+  const slice = file.slice.bind(file);
+  file.slice = (start, end) => {
+    reads.push([start, end]);
+    return slice(start, end);
+  };
+  try {
+    p.sender.pc.sctp.maxMessageSize = 8020;
+    await p.sender.addFiles([file]);
+    await until(() => p.receiver.current?.state === "offered");
+    reads.length = 0;
+    p.receiver.accept();
+    await until(() => p.sender.current?.state === "completed" || p.errors.length);
+    assert.deepEqual(p.errors, []);
+    assert.deepEqual(reads, [[0, 524288], [524288, n]]);
+    const frames = p.a.sent.filter(d => d instanceof ArrayBuffer);
+    assert(frames.every(d => d.byteLength <= 8020));
+    assert.equal(frames.at(-1).byteLength, 97);
+  } finally {
+    p.sender.close();
+    p.receiver.close();
+  }
+});

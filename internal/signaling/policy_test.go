@@ -128,3 +128,27 @@ func TestIPAndConnectionCaps(t *testing.T) {
 		t.Fatal("IP/connection cap bypass")
 	}
 }
+
+func TestInlineICEAfterApproval(t *testing.T) {
+	s, _ := fixture(t)
+	s.config.TURNURLs = []string{"turn:turn.example:3478"}
+	s.config.TURNSecret = strings.Repeat("s", 32)
+	host, guest := fakeClient(s, "host"), fakeClient(s, "guest")
+	host.inlineICE = true
+	code := payload(call(s, host, "create_room", map[string]any{})[0])["code"]
+	ds := call(s, guest, "join_room", map[string]any{"code": code})
+	if payload(ds[1])["ice_config"] != nil || payload(call(s, host, "ice_config_request", map[string]any{})[0])["code"] != "not_authorized" {
+		t.Fatal("credentials issued before approval")
+	}
+	pair := call(s, host, "confirm_join", map[string]any{"pending_id": payload(ds[1])["pending_id"]})
+	cfg := payload(pair[0])["ice_config"].(map[string]any)
+	if cfg["relay_available"] != true || payload(pair[1])["ice_config"] != nil {
+		t.Fatal("wrong ICE opt-in")
+	}
+	if payload(call(s, host, "ice_config_request", map[string]any{})[0])["code"] != "rate_limited" {
+		t.Fatal("inline issuance bypassed throttle")
+	}
+	if payload(call(s, guest, "ice_config_request", map[string]any{})[0])["ice_servers"] == nil {
+		t.Fatal("legacy client could not request ICE")
+	}
+}

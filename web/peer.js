@@ -30,8 +30,8 @@ export class Peer {
       this.listeners.push([type, fn]);
     }
   }
-  async start() {
-    const cfg = await this.signal.request("ice_config_request");
+  async start(initialConfig) {
+    const cfg = initialConfig ?? await this.signal.request("ice_config_request");
     if (this.closed) return;
     if (this.relayOnly && !cfg.relay_available)
       throw new Error("TURN is not configured on this server");

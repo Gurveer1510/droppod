@@ -170,7 +170,12 @@ export class Transfer {
     this.total += file.size;
     this.update("Checking file…");
     try {
-      c.hash = await digestBlob(file, c.abort.signal);
+      let lastPaint = 0;
+      c.hash = await digestBlob(file, c.abort.signal, (checked) => {
+        if (this.current !== c || performance.now() - lastPaint < 100) return;
+        lastPaint = performance.now();
+        this.update("Checking file…", { checked });
+      });
       if (this.closed || this.current !== c) return;
       c.state = "offered";
       this.send("file_offer", c.id, {
@@ -522,16 +527,34 @@ export class Transfer {
   }
   async sendFile(c) {
     const length = chunkSize(this.pc.sctp?.maxMessageSize, this.limits.chunk);
-    let offset = 0;
-    while (offset < c.size) {
-      const n = Math.min(length, c.size - offset);
-      await waitCapacity(this.channel, n + 20, c.abort.signal);
-      const payload = await c.file.slice(offset, offset + n).arrayBuffer();
-      if (this.closed || this.current !== c || c.abort.signal.aborted) return;
-      await waitCapacity(this.channel, n + 20, c.abort.signal);
-      if (this.current !== c || c.abort.signal.aborted) return;
-      this.channel.send(encodeChunk(c.id, offset, payload));
-      offset += n;
+    // Amortize disk reads without changing the negotiated wire frame size.
+    const signal = c.abort.signal;
+    const active = () => !this.closed && this.current === c && !signal.aborted;
+    let burst = 0;
+    for (let offset = 0; offset < c.size;) {
+      const end = Math.min(offset + 512 * 1024, c.size);
+      const block = await c.file.slice(offset, end).arrayBuffer();
+      if (!active()) return;
+      if (block.byteLength !== end - offset) throw new Error("Incomplete file read");
+      const start = offset;
+      while (offset < end) {
+        const n = Math.min(length, end - offset);
+        if (this.channel.bufferedAmount + n + 20 > LIMITS.high) {
+          burst = 0;
+          await waitCapacity(this.channel, n + 20, signal);
+          if (!active()) return;
+        }
+        // Even a fast, empty channel must yield for cancellation and receive work.
+        if (burst === 32) {
+          await (globalThis.scheduler?.yield?.() ?? new Promise(resolve => setTimeout(resolve, 0)));
+          if (!active()) return;
+          burst = 0;
+        }
+        burst++;
+        const payload = new Uint8Array(block, offset - start, n);
+        this.channel.send(encodeChunk(c.id, offset, payload));
+        offset += n;
+      }
     }
     await waitCapacity(this.channel, 512, c.abort.signal);
     if (this.current !== c || c.abort.signal.aborted) return;

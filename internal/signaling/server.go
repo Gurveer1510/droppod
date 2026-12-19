@@ -15,6 +15,7 @@ import (
 )
 
 type client struct {
+	inlineICE                        bool
 	id, ip, room                     string
 	conn                             *websocket.Conn
 	ctx                              context.Context
@@ -130,7 +131,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx, cancel := context.WithCancel(s.ctx)
-	c := &client{id: randomID(), ip: ip, ctx: ctx, cancel: cancel, out: make(chan []byte, QueueSize), discoveryID: randomID(), network: networkKey(ip)}
+	c := &client{inlineICE: r.URL.Query().Get("ice") == "inline", id: randomID(), ip: ip, ctx: ctx, cancel: cancel, out: make(chan []byte, QueueSize), discoveryID: randomID(), network: networkKey(ip)}
 	lim.active++
 	lim.seen = now
 	s.clients[c.id] = c

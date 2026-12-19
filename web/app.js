@@ -106,12 +106,12 @@ function renderDevices(list) {
     ? "You’re hidden"
     : nearby.length
       ? `${nearby.length}${list.truncated ? "+" : ""} device${nearby.length === 1 ? "" : "s"} nearby`
-      : "Share with a nearby device";
+      : "Send a file";
   $("discovery-hint").textContent = !visible
     ? "Turn on Visible to find and be found."
     : nearby.length
-      ? "Tap a device to request a connection."
-      : "Open this same URL on both devices.";
+      ? "Choose who to send files to."
+      : "Open Drift on the other device to see it here.";
   const buttons = nearby.map((device, index) => {
     const button = document.createElement("button");
     button.type = "button";
@@ -222,12 +222,18 @@ function end(message) {
 }
 function updateTransfer(v) {
   $("files").disabled = !transfer?.limits;
+  if (transfer?.limits) {
+    $("peer-stage").textContent = role === "host" ? "SENDING TO" : "RECEIVING FROM";
+    show("sender", role === "host");
+    show("receiver", role === "guest" && !transfer.current);
+  }
   show("transfer", !!v.name);
   $("transfer-name").textContent = v.name;
   $("transfer-state").textContent = v.state;
   $("progress").max = v.size || 1;
-  $("progress").value = v.size ? v.received : v.verified ? 1 : 0;
-  $("received").textContent = `${bytes(v.received ?? 0)} / ${bytes(v.size)}`;
+  $("progress").value = v.checked ?? (v.size ? v.received : v.verified ? 1 : 0);
+  $("progress").setAttribute("aria-label", v.checked == null ? "Received bytes" : "Checked bytes");
+  $("received").textContent = `${bytes(v.checked ?? v.received ?? 0)} / ${bytes(v.size)}`;
   $("speed").textContent = v.rate
     ? `${bytes(Math.round(v.rate))}/s${v.eta ? " · " + Math.ceil(v.eta) + "s left" : ""}`
     : "";
@@ -268,12 +274,15 @@ signal.addEventListener("connection_request", (e) => {
 signal.addEventListener("join_requested", (e) => {
   pending = e.detail.pending_id;
   pendingMode = "code";
+  show("invite", false);
+  status("Connection request");
   $("request-name").textContent = "A device wants to join your room";
   show("confirmation");
 });
 signal.addEventListener("join_cancelled", () => {
   pending = null;
   show("confirmation", false);
+  show("invite", !!invite);
   status("Waiting for another device");
 });
 signal.addEventListener("paired", (e) => {
@@ -289,8 +298,9 @@ signal.addEventListener("paired", (e) => {
   show("paired");
   $("peer-name").textContent = data.peer_name ?? "Your other device";
   $("phrase").textContent = data.phrase;
-  show("sender", role === "host");
-  show("receiver", role === "guest");
+  $("peer-stage").textContent = "CONNECTING";
+  show("sender", false);
+  show("receiver", false);
   peer = new Peer(signal, role, {
     relayOnly: $("relay-only").checked,
     onState: status,
@@ -300,7 +310,7 @@ signal.addEventListener("paired", (e) => {
         onUpdate: updateTransfer,
         onOffer: (offer) => {
           show("offer", !!offer);
-          show("receiver", role === "guest" && !offer);
+          show("receiver", role === "guest" && !offer && !transfer.current);
           if (offer) {
             $("offer-name").textContent = offer.name;
             $("offer-size").textContent = bytes(offer.size);
@@ -332,7 +342,7 @@ signal.addEventListener("paired", (e) => {
       });
     },
   });
-  peer.started = peer.start();
+  peer.started = peer.start(data.ice_config);
   peer.started.catch((err) => end(err.message));
   activityTimer = setInterval(() => {
     if (transfer?.current && transfer.current.state !== "completed")
@@ -367,11 +377,18 @@ signal.addEventListener("disconnected", () => {
   $("discovery-hint").textContent = "Reload to reconnect to Drift.";
 });
 $("approve").onclick = attempt(async () => {
-  if (pending)
+  if (!pending || $("approve").disabled) return;
+  $("approve").disabled = true;
+  $("approve").textContent = "Connecting…";
+  try {
     await signal.request(
       pendingMode === "discovery" ? "accept_device" : "confirm_join",
       { pending_id: pending },
     );
+  } finally {
+    $("approve").disabled = false;
+    $("approve").textContent = "Accept connection";
+  }
 });
 $("deny").onclick = attempt(() => {
   if (pending)
@@ -381,6 +398,8 @@ $("deny").onclick = attempt(() => {
   if (pendingMode === "code") {
     pending = null;
     show("confirmation", false);
+    show("invite", !!invite);
+    status("Waiting for another device");
   }
 });
 function leave() {
@@ -410,7 +429,7 @@ $("create").onclick = attempt(async () => {
     expiryTimer = setInterval(tick, 1000);
     status("Waiting for another device");
   } finally {
-    $("create").disabled = false;
+    $("create").disabled = !connected;
   }
 });
 async function join(payload) {
@@ -420,10 +439,25 @@ async function join(payload) {
     "Approve this request on the sending device.",
   );
 }
+$("code-input").addEventListener("paste", (event) => {
+  const digits = event.clipboardData?.getData("text").replace(/[\s-]/g, "");
+  if (/^\d{6}$/.test(digits)) {
+    event.preventDefault();
+    $("code-input").value = digits;
+  }
+});
 $("join-form").onsubmit = attempt(async () => {
+  if ($("join").disabled) return;
   const code = $("code-input").value;
   if (!/^[0-9]{6}$/.test(code)) throw new Error("Enter all six digits");
-  await join({ code });
+  $("join").disabled = true;
+  $("join").textContent = "Joining…";
+  try {
+    await join({ code });
+  } finally {
+    $("join").disabled = !connected;
+    $("join").textContent = "Join";
+  }
 });
 for (const [id, value, label] of [
   ["copy-code", () => $("room-code").textContent, "Copy code"],
@@ -499,14 +533,17 @@ try {
     throw new Error(
       "Open Drift over HTTPS or localhost in a WebRTC browser",
     );
-  const response = await fetch("/config.json", { cache: "no-store" });
+  const [response] = await Promise.all([
+    fetch("/config.json", { cache: "no-store" }),
+    signal.connect(),
+  ]);
   if (!response.ok) throw new Error("Cannot load sharing limits");
   policy = await response.json();
   $("file-limits").textContent =
     `${bytes(policy.file)} per file · ${bytes(policy.batch)} per room · ${policy.files} files`;
   $("device-name").value = recalled("dropfile-name") ?? "";
   $("visible").checked = recalled("dropfile-visible") !== "false";
-  await signal.connect();
+  if (signal.socket?.readyState !== WebSocket.OPEN) throw new Error("Signaling disconnected");
   connected = true;
   status("Ready on this network");
   $("status-dot").classList.add("connected");
@@ -520,6 +557,9 @@ try {
   }, 15000);
   if (token) await consumeInvite(token);
 } catch (err) {
-  status("Unable to connect");
+  if (!connected) {
+    signal.close();
+    status("Unable to connect");
+  }
   error(err.message);
 }

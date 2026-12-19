@@ -205,7 +205,11 @@ func (s *Server) pairRoom(r *room, requester *client, req string, now time.Time)
 		if other != nil && other.name != "" {
 			name = other.name
 		}
-		out = append(out, event(target, "paired", request, map[string]string{"room_id": r.id, "role": entry.role, "phrase": r.phrase, "peer_name": name}))
+		data := map[string]any{"room_id": r.id, "role": entry.role, "phrase": r.phrase, "peer_name": name}
+		if target.inlineICE {
+			data["ice_config"] = s.issueICE(r, target, now)
+		}
+		out = append(out, event(target, "paired", request, data))
 	}
 	return out
 }

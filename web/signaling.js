@@ -8,7 +8,7 @@ export class Signaling extends EventTarget {
   }
   async connect() {
     if (this.socket?.readyState === WebSocket.OPEN) return;
-    const url = new URL("/ws", location.href);
+    const url = new URL("/ws?ice=inline", location.href);
     url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
     const socket = (this.socket = new WebSocket(url));
     socket.addEventListener("message", (event) => {

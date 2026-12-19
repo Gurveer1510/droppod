@@ -201,18 +201,7 @@ func (s *Server) handle(c *client, data []byte) []delivery {
 		if r.issued[c.id] >= 2 || (!r.issuedAt[c.id].IsZero() && now.Sub(r.issuedAt[c.id]) < 30*time.Second) {
 			return fail("rate_limited")
 		}
-		r.issued[c.id]++
-		r.issuedAt[c.id] = now
-		servers := []map[string]any{}
-		if len(s.config.STUNURLs) > 0 {
-			servers = append(servers, map[string]any{"urls": s.config.STUNURLs})
-		}
-		expiry := now.Add(75 * time.Minute).Unix()
-		if len(s.config.TURNURLs) > 0 {
-			user := strconv.FormatInt(expiry, 10) + ":" + randomID()
-			servers = append(servers, map[string]any{"urls": s.config.TURNURLs, "username": user, "credential": turnCredential(s.config.TURNSecret, user)})
-		}
-		return []delivery{event(c, "ice_config", m.Request, map[string]any{"ice_servers": servers, "expires_at": expiry, "relay_available": len(s.config.TURNURLs) > 0})}
+		return []delivery{event(c, "ice_config", m.Request, s.issueICE(r, c, now))}
 	case "offer", "answer":
 		var p struct {
 			Attempt     string `json:"attempt_id"`
@@ -401,4 +390,20 @@ func (s *Server) report(r *room, c *client, m envelope) []delivery {
 		o.outcome = p.Outcome
 	}
 	return nil
+}
+
+// Called under the room lock after approval or an authorized refresh.
+func (s *Server) issueICE(r *room, c *client, now time.Time) map[string]any {
+	r.issued[c.id]++
+	r.issuedAt[c.id] = now
+	servers := []map[string]any{}
+	if len(s.config.STUNURLs) > 0 {
+		servers = append(servers, map[string]any{"urls": s.config.STUNURLs})
+	}
+	expiry := now.Add(75 * time.Minute).Unix()
+	if len(s.config.TURNURLs) > 0 {
+		user := strconv.FormatInt(expiry, 10) + ":" + randomID()
+		servers = append(servers, map[string]any{"urls": s.config.TURNURLs, "username": user, "credential": turnCredential(s.config.TURNSecret, user)})
+	}
+	return map[string]any{"ice_servers": servers, "expires_at": expiry, "relay_available": len(s.config.TURNURLs) > 0}
 }
