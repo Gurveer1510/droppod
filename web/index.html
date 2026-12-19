@@ -4,6 +4,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#111111" />
+    <link rel="manifest" href="/drift.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/drift-180.png" />
+    <link rel="icon" type="image/png" href="/icons/drift-192.png" />
+    <meta name="apple-mobile-web-app-title" content="Drift" />
+    <script defer src="/install.js"></script>
     <title>Drift · Nearby sharing</title>
     <meta name="description" content="Find another device, tap to connect, and share files directly." />
     <link rel="stylesheet" href="/style.css" />
@@ -180,6 +185,10 @@
       </section>
       <details class="about">
         <summary aria-label="How nearby sharing works" title="How nearby sharing works"><svg aria-hidden="true"><use href="#icon-info" /></svg><span class="sr-only">How nearby sharing works</span></summary><div class="popover-content"><h2>About Drift</h2>
+        <div id="install-options" hidden>
+          <button class="primary" id="install" type="button" hidden>Install Drift</button>
+          <p id="install-help">To install Drift, choose Install or Add to Home Screen in your browser menu if available.</p>
+        </div>
         <p>
           Only devices with Drift open at this same URL can appear. Discovery
           uses a network address hint, not a scan of your Wi-Fi. Shared public
@@ -188,8 +197,7 @@
         </p>
         <p>
           Files travel over encrypted WebRTC. The app server handles discovery
-          and connection setup, not file contents. Keep both tabs open and
-          devices awake. Large files need available memory on the receiving
+          and connection setup, not file contents. Keep both devices awake with Drift open. Large files need available memory on the receiving
           device.
         </p>
         <label class="relay-setting"

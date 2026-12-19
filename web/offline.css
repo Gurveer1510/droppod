@@ -1,0 +1,5 @@
+body { margin: 0; min-height: 100dvh; display: grid; place-items: center; background: #111; color: #f2eee7; font: 16px system-ui, sans-serif; }
+main { max-width: 21rem; padding: 24px; text-align: center; }
+h1 { font-size: 32px; letter-spacing: -.04em; margin: 10px 0; }
+p { color: #b5b1ab; line-height: 1.6; }
+button { background: #ffb36a; color: #111; border: 0; border-radius: 5px; padding: 12px 24px; cursor: pointer; font: inherit; }
